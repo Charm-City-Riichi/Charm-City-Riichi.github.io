@@ -565,13 +565,16 @@
 
   // ----- Score computation -------------------------------------------------
 
-  function computeBasePoints(han, fu) {
+  // kiriage: round 4 han 30 fu / 3 han 60 fu (1920 base points) up to mangan.
+  function computeBasePoints(han, fu, kiriage) {
     if (han >= 13) return 8000;
     if (han >= 11) return 6000;
     if (han >= 8) return 4000;
     if (han >= 6) return 3000;
     if (han >= 5) return 2000;
-    return Math.min(fu * Math.pow(2, han + 2), 2000);
+    var base = fu * Math.pow(2, han + 2);
+    if (kiriage && base === 1920) return 2000;
+    return Math.min(base, 2000);
   }
 
   function computePayments(basePoints, isDealer, winType) {
@@ -592,20 +595,24 @@
     return { total: ronTotal2 };
   }
 
-  function getLevel(han, fu, isYakuman) {
+  function getLevel(han, fu, isYakuman, kiriage) {
     if (isYakuman) return 'yakuman';
     if (han >= 13) return 'kazoe-yakuman';
     if (han >= 11) return 'sanbaiman';
     if (han >= 8) return 'baiman';
     if (han >= 6) return 'haneman';
     if (han >= 5) return 'mangan';
-    if (fu * Math.pow(2, han + 2) >= 2000) return 'mangan';
+    var base = fu * Math.pow(2, han + 2);
+    if (base >= 2000) return 'mangan';
+    if (kiriage && base === 1920) return 'mangan';
     return null;
   }
 
   // ----- Main scoring entry point ------------------------------------------
 
-  function scoreHand(situation) {
+  // opts.kiriage (boolean): enable kiriage mangan rounding.
+  function scoreHand(situation, opts) {
+    var kiriage = !!(opts && opts.kiriage);
     var allTiles = getAllHandTiles(situation);
     var isClosed = isHandClosed(situation.calls);
     var isDealer = situation.seatWind === 'E';
@@ -641,7 +648,7 @@
           if (cDora > 0) cDoraY.push({ name: 'dora', han: cDora });
           if (cUra > 0) cDoraY.push({ name: 'ura-dora', han: cUra });
           if (cRed > 0) cDoraY.push({ name: 'aka-dora', han: cRed });
-          var cBase = computeBasePoints(cTotalHan, 25);
+          var cBase = computeBasePoints(cTotalHan, 25, kiriage);
           var cScore = computePayments(cBase, isDealer, situation.winType);
           candidates.push({
             yaku: cResult.yaku.concat(cDoraY),
@@ -689,7 +696,7 @@
           if (sUra > 0) sDoraY.push({ name: 'ura-dora', han: sUra });
           if (sRed > 0) sDoraY.push({ name: 'aka-dora', han: sRed });
           var sFu = computeFu(situation, decomp, w.waitType, allGroups, result.hasPinfu, ronOpenIdx);
-          var sBase = computeBasePoints(sTotalHan, sFu);
+          var sBase = computeBasePoints(sTotalHan, sFu, kiriage);
           var sScore = computePayments(sBase, isDealer, situation.winType);
           candidates.push({
             yaku: result.yaku.concat(sDoraY),
@@ -712,7 +719,7 @@
     best.honbaBonus = situation.honba * 300;
     best.totalWithHonba = best.score.total + best.honbaBonus;
     best.isDealer = isDealer;
-    best.level = getLevel(best.han, best.fu, best.yakuman);
+    best.level = getLevel(best.han, best.fu, best.yakuman, kiriage);
     return best;
   }
 

@@ -317,6 +317,7 @@
   // ----- Toggle state -------------------------------------------------------
 
   var bigTiles = localStorage.getItem('ccr.st.bigTiles') === 'true';
+  var kiriage = localStorage.getItem('ccr.st.kiriage') === 'true';
 
   // ----- Event wiring --------------------------------------------------------
 
@@ -329,6 +330,9 @@
 
   function showAnswer() {
     if (!currentSituation) return;
+    // Re-score so the Kiriage toggle applies even if flipped after the hand was dealt.
+    var rescored = ST.scoreHand(currentSituation, { kiriage: kiriage });
+    if (rescored) currentSituation.scoring = rescored;
     renderAnswer(currentSituation);
     $('trainer-show-btn').classList.add('ccr-hidden');
     $('trainer-new-btn').classList.remove('ccr-hidden');
@@ -345,6 +349,18 @@
         bigTiles = bigCheckbox.checked;
         if (card) card.classList.toggle('st-big-tiles', bigTiles);
         try { localStorage.setItem('ccr.st.bigTiles', bigTiles); } catch (e) {}
+      });
+    }
+
+    var kiriageCheckbox = $('st-opt-kiriage');
+    if (kiriageCheckbox) {
+      kiriageCheckbox.checked = kiriage;
+      kiriageCheckbox.addEventListener('change', function () {
+        kiriage = kiriageCheckbox.checked;
+        try { localStorage.setItem('ccr.st.kiriage', kiriage); } catch (e) {}
+        // If the answer is already showing, refresh it with the new rounding.
+        var showBtn = $('trainer-show-btn');
+        if (currentSituation && showBtn && showBtn.classList.contains('ccr-hidden')) showAnswer();
       });
     }
   }
